@@ -119,10 +119,9 @@ Example response of `GET /tasks?select=*,categories(name)`:
 
 ## Pull Requests (team collaboration)
 
-**Status: pending.** I have not been assigned a partner yet, so the statistics page Pull Request exchange
-has not been completed. Links to both merged Pull Requests will be added here once it is done.
+Partner: **vistula-team-project-72866** (student ID 72866). Each of us implemented the statistics page in the other's repository.
 
-- **Pull Request I created in my partner's repository:** pending
-- **Pull Request I received and merged into my repository:** pending
+- **Pull Request I created in my partner's repository:** https://github.com/vistula-team-project-72866/vistula-task-manager-extended/pull/1
+- **Pull Request I received and merged into my repository:** https://github.com/vistula-team-project-76034-lab/vistula-task-manager-extended/pull/1
 
 Only the public Supabase **publishable** key is included in this repository. The database contains test data only.
