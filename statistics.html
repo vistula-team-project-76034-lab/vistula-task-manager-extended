@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Statistics</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Task Statistics</h1>
+    <!-- IMPORTANT: this is the student ID of the person who implemented this page
+         (the PR author), not the repository owner. -->
+    <p>Implemented by student ID: <span id="implementer-student-id">72866</span></p>
+
+    <p id="status-message" role="status"></p>
+    <button id="refresh-statistics" type="button">Refresh Statistics</button>
+
+    <ul>
+      <li>Total tasks: <span id="stat-total">-</span></li>
+      <li>Completed tasks: <span id="stat-completed">-</span></li>
+      <li>Incomplete tasks: <span id="stat-incomplete">-</span></li>
+      <li>Completed percentage: <span id="stat-percentage">-</span></li>
+    </ul>
+
+    <h2>Tasks per category</h2>
+    <table>
+      <thead><tr><th>Category</th><th>Tasks</th></tr></thead>
+      <tbody id="stat-categories"></tbody>
+    </table>
+
+    <p><a href="index.html">Back to Task Manager</a></p>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById('status-message');
+
+    function showStatus(message, type) {
+      statusEl.textContent = message;
+      statusEl.className = type || '';
+    }
+
+    async function getJson(config, table, query) {
+      const res = await fetch(`${config.supabaseUrl}/rest/v1/${table}${query}`, {
+        headers: { apikey: config.supabasePublishableKey }
+      });
+      if (!res.ok) {
+        throw new Error(`Request failed (${res.status})`);
+      }
+      return res.json();
+    }
+
+    async function loadStatistics() {
+      showStatus('Loading...', '');
+      try {
+        const cfgRes = await fetch('config.json', { cache: 'no-store' });
+        if (!cfgRes.ok) throw new Error('config.json not found');
+        const config = await cfgRes.json();
+
+        const [tasks, categories] = await Promise.all([
+          getJson(config, 'tasks', '?select=id,completed,category_id'),
+          getJson(config, 'categories', '?select=id,name&order=name.asc')
+        ]);
+
+        const total = tasks.length;
+        const completed = tasks.filter((t) => t.completed).length;
+        const incomplete = total - completed;
+        const percentage = total === 0 ? 0 : Math.round((completed / total) * 1000) / 10;
+
+        document.getElementById('stat-total').textContent = total;
+        document.getElementById('stat-completed').textContent = completed;
+        document.getElementById('stat-incomplete').textContent = incomplete;
+        document.getElementById('stat-percentage').textContent = percentage + '%';
+
+        const counts = new Map();
+        categories.forEach((c) => counts.set(c.id, 0));
+        let uncategorised = 0;
+        tasks.forEach((t) => {
+          if (t.category_id !== null && counts.has(t.category_id)) {
+            counts.set(t.category_id, counts.get(t.category_id) + 1);
+          } else {
+            uncategorised++;
+          }
+        });
+
+        const body = document.getElementById('stat-categories');
+        body.innerHTML = '';
+        const addRow = (name, count) => {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td');
+          const td2 = document.createElement('td');
+          td1.textContent = name;
+          td2.textContent = count;
+          tr.append(td1, td2);
+          body.appendChild(tr);
+        };
+        categories.forEach((c) => addRow(c.name, counts.get(c.id)));
+        if (uncategorised > 0) addRow('No category', uncategorised);
+
+        showStatus('Statistics updated.', 'ok');
+      } catch (err) {
+        showStatus('Could not load statistics: ' + err.message, 'error');
+      }
+    }
+
+    document.getElementById('refresh-statistics').addEventListener('click', loadStatistics);
+    loadStatistics();
+  </script>
+</body>
+</html>
